@@ -1,0 +1,27 @@
+PADRONIZA — Avisos de componentes de terceiros
+================================================
+
+O PADRONIZA é distribuído junto com os componentes abaixo, cada um sob a sua
+própria licença. As licenças completas acompanham cada pacote e estão
+disponíveis nos endereços indicados.
+
+- Python (PSF License) — https://www.python.org/
+- Qt for Python / PySide6 (LGPL-3.0) — https://doc.qt.io/qtforpython/
+- PyMuPDF / MuPDF (AGPL-3.0 ou licença comercial da Artifex) — https://pymupdf.readthedocs.io/
+- ReportLab (BSD) — https://www.reportlab.com/
+- pdfplumber / pdfminer.six (MIT) — https://github.com/jsvine/pdfplumber
+- python-docx (MIT) — https://github.com/python-openxml/python-docx
+- openpyxl (MIT) — https://openpyxl.readthedocs.io/
+- SQLAlchemy (MIT) e Alembic (MIT) — https://www.sqlalchemy.org/
+- Pydantic (MIT) — https://docs.pydantic.dev/
+- Pillow (MIT-CMU) — https://python-pillow.org/
+- OpenCV (Apache-2.0) e NumPy (BSD) — https://opencv.org/ · https://numpy.org/
+- Tesseract OCR (Apache-2.0) — https://github.com/tesseract-ocr/tesseract
+  Compilação para Windows: UB Mannheim — https://github.com/UB-Mannheim/tesseract
+- Dados de idioma do Tesseract (por, eng, osd) (Apache-2.0) — https://github.com/tesseract-ocr/tessdata
+- pytesseract (Apache-2.0), lxml (BSD), beautifulsoup4 (MIT), defusedxml (PSF),
+  xlrd (BSD), odfpy (Apache-2.0/GPL), striprtf (BSD), charset-normalizer (MIT)
+
+Atenção: o PyMuPDF é licenciado sob AGPL-3.0. Ao distribuir o PADRONIZA a
+terceiros, cumpra os termos da AGPL (por exemplo, disponibilizando o código-fonte
+correspondente) ou obtenha uma licença comercial da Artifex.

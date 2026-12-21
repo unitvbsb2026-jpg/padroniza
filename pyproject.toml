@@ -1,0 +1,129 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "padroniza"
+dynamic = ["version"]
+description = "PADRONIZA — Sistema de Editoração e Padronização Documental"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Equipe PADRONIZA" }]
+# Núcleo: dados, importação, layout, exportação e auditoria (sem interface).
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.2,<3.0",
+    "SQLAlchemy>=2.0",
+    "alembic>=1.13",
+    "openpyxl>=3.1",
+    "xlrd>=2.0",
+    "odfpy>=1.4",
+    "python-docx>=1.1",
+    "PyMuPDF>=1.24",
+    "pdfplumber>=0.11",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.2",
+    "defusedxml>=0.7",
+    "charset-normalizer>=3.3",
+    "Pillow>=10.0",
+    "striprtf>=0.0.26",
+    "reportlab>=4.2",
+    "pikepdf>=9.0",
+]
+
+[project.optional-dependencies]
+ui = [
+    "PySide6>=6.7",
+]
+ocr = [
+    "pytesseract>=0.3.10",
+    "opencv-python-headless>=4.10",
+    "numpy>=1.26",
+]
+api = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+build = [
+    "pyinstaller>=6.6",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "httpx>=0.27",
+]
+all = [
+    "padroniza[ui,ocr,api,dev]",
+]
+
+[project.scripts]
+padroniza = "padroniza.main:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "padroniza.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+padroniza = ["data/migrations/**/*", "ui/assets/*.md", "ui/assets/*.png", "ui/assets/*.ico"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: testes unitários puros do núcleo",
+    "integration: testes de integração com disco, banco ou bibliotecas externas",
+    "regression: testes de regressão estrutural e visual",
+    "acceptance: testes de aceitação ponta a ponta",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# O travessão (–) faz parte da tipografia dos documentos de referência.
+"src/padroniza/templates/cruzeta.py" = ["RUF001"]
+"src/padroniza/templates/library.py" = ["RUF001"]
+"src/padroniza/templates/profiles.py" = ["RUF001"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+strict = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+packages = ["padroniza"]
+
+[[tool.mypy.overrides]]
+module = [
+    "openpyxl.*",
+    "xlrd",
+    "odf.*",
+    "defusedxml.*",
+    "striprtf.*",
+    "reportlab.*",
+    "pdfplumber.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# PyMuPDF não publica tipagem completa; tratado como Any.
+module = ["pymupdf", "pytesseract", "cv2", "pikepdf"]
+follow_imports = "skip"
+ignore_missing_imports = true

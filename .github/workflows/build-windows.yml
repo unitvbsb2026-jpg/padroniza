@@ -1,0 +1,86 @@
+name: Build Windows
+
+# Gera o executável e o instalador, instala num Windows limpo do GitHub e roda o
+# autoteste ponta a ponta (importar → modelo Cruzeta → PDF/DOCX/XLSX → auditoria).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "scripts/build_windows.py"
+      - "installer/**"
+      - "pyproject.toml"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependências
+        run: pip install -e ".[ui,ocr,build]"
+      - name: Versão
+        id: version
+        shell: bash
+        run: echo "value=$(python -c 'import padroniza; print(padroniza.__version__)')" >> "$GITHUB_OUTPUT"
+      - name: Gerar executável (PyInstaller)
+        run: python scripts/build_windows.py
+      - name: Embutir o Tesseract (OCR) com o idioma português
+        shell: pwsh
+        run: |
+          choco install tesseract --no-progress -y
+          $src = Join-Path $env:ProgramFiles "Tesseract-OCR"
+          if (-not (Test-Path (Join-Path $src "tesseract.exe"))) { throw "Tesseract não foi instalado" }
+          $dst = "dist\PADRONIZA\tesseract"
+          New-Item -ItemType Directory -Force "$dst\tessdata" | Out-Null
+          Copy-Item (Join-Path $src "tesseract.exe") $dst
+          Copy-Item (Join-Path $src "*.dll") $dst
+          foreach ($f in "eng.traineddata","osd.traineddata") {
+            $p = Join-Path $src "tessdata\$f"
+            if (Test-Path $p) { Copy-Item $p "$dst\tessdata" }
+          }
+          Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata/raw/main/por.traineddata" `
+            -OutFile "$dst\tessdata\por.traineddata"
+          Copy-Item installer\AVISOS_DE_TERCEIROS.txt dist\PADRONIZA\
+          # Remove a instalação do sistema: o autoteste precisa usar a cópia embutida.
+          choco uninstall tesseract -y
+          Get-ChildItem $dst | Format-Table Name, Length
+      - name: Autoteste do executável
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\PADRONIZA\PADRONIZA.exe" `
+               -ArgumentList "--smoke-test","--require-ocr","--smoke-output","autoteste-exe.txt" -Wait -PassThru
+          Get-Content autoteste-exe.txt
+          if ($p.ExitCode -ne 0) { throw "Autoteste do executável falhou ($($p.ExitCode))" }
+      - name: Gerar instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup --no-progress -y
+            $env:Path += ";${env:ProgramFiles(x86)}\Inno Setup 6"
+          }
+          iscc /DAppVersion=${{ steps.version.outputs.value }} installer\padroniza.iss
+      - name: Instalar silenciosamente e testar a instalação
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\installer\*.exe | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/CURRENTUSER","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\PADRONIZA\PADRONIZA.exe"
+          if (-not (Test-Path $exe)) { throw "PADRONIZA.exe não encontrado após instalar" }
+          $p = Start-Process -FilePath $exe -ArgumentList "--smoke-test","--require-ocr","--smoke-output","autoteste-instalado.txt" -Wait -PassThru
+          Get-Content autoteste-instalado.txt
+          if ($p.ExitCode -ne 0) { throw "Autoteste da versão instalada falhou ($($p.ExitCode))" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PADRONIZA-${{ steps.version.outputs.value }}-windows
+          path: |
+            dist/installer/*.exe
+            autoteste-*.txt
